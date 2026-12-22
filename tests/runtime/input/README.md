@@ -6,6 +6,8 @@ Tests of [`runtime/input/`](../../../runtime/input/), mirrored from the source t
 
 | File | What it checks |
 |---|---|
+| `test_drive_triggers.c` | The program `test_drive_triggers.py` builds |
+| `test_drive_triggers.py` | The force triggers' choice in a race (runtime/input/drive_triggers.h): which trigger plays the accelerator, the brake and a drift, how strongly, and that menus and pauses let go. |
 | `test_input.py` | The gamepad reading of runtime/input/input.c that decides without SDL devices, cut from the real source: |
 | `test_input_map.py` | The gamepad bindings of the host's own actions in runtime/input/input_map.c (Mute Toggle, First-Person Camera; #1133: the camera on a wheel or controller button), built from the real source with its real headers: |
 | `test_input_script.py` | runtime/input/input_script.c's built-in phase scripts (MKW_QUICK_RACE), read from the source: |

@@ -7,6 +7,7 @@
 #include <SDL3/SDL.h>
 
 #include "cfg.h"
+#include "drive_triggers.h"
 #include "host.h"
 #include "platform/platform.h"
 #include "renhdrum_host.h"
@@ -50,6 +51,27 @@ void renhdrum_detach(void *gamepad) {
 
 void renhdrum_vibration(int side, const float v[4]) {
     if (loaded) rh_vibration(side, v[0], v[1], v[2], v[3]);
+}
+
+// Asked for every draw (wheel_feel_wanted), so the answer is kept for half a second: the bridge's takes locks
+int renhdrum_triggers_wanted(void) {
+    static volatile int32_t wanted;
+    static uint64_t asked_at;
+    if (!loaded) return 0;
+    uint64_t now = plat_now_ns();
+    if (now - __atomic_load_n(&asked_at, __ATOMIC_RELAXED) > 500000000ull) {
+        __atomic_store_n(&asked_at, now, __ATOMIC_RELAXED);
+        plat_xchg32(&wanted, rh_pad_claimed(PLAYER_1_SLOT) && rh_trigger_director_ok() && rh_hd_triggers_on());
+    }
+    return wanted;
+}
+
+// Through the bridge's trigger director, not rh_trigger_preset: the triggers that follow the rumble would override a
+// preset, and the director lets go by itself when the game stops calling (a load, a frozen game).
+void renhdrum_trigger(int side, int what, float level) {
+    static const uint8_t intent[] = {[DRIVE_NONE] = RENHDRUM_INTENT_NONE, [DRIVE_THROTTLE] = RENHDRUM_INTENT_THROTTLE,
+                                     [DRIVE_BRAKE] = RENHDRUM_INTENT_BRAKE, [DRIVE_DRIFT] = RENHDRUM_INTENT_ENGINE};
+    if (loaded) rh_trigger_intent(side, intent[what], level);
 }
 
 int renhdrum_claims(void) {

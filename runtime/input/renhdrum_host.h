@@ -12,6 +12,8 @@ void renhdrum_start(void);                     // input.c's start: loads renhdru
 void renhdrum_attach(void *gamepad);           // player 1's SDL_Gamepad was opened
 void renhdrum_detach(void *gamepad);           // ... and is about to be closed
 void renhdrum_vibration(int side, const float v[4]);   // side 0 left 1 right; v = amplitude low, Hz low, amplitude high, Hz high
+int renhdrum_triggers_wanted(void);            // 1 while renhdrum_trigger can be felt: kart_feel.c then reads the camera. Cheap
+void renhdrum_trigger(int side, int what, float level);   // side 0 left 1 right, what DRIVE_* (drive_triggers.h), level 0..1: repeated while it lasts, off by itself 150 ms after the last
 int renhdrum_claims(void);                     // 1 while RenHDrum plays player 1's gamepad: the SDL motors stay silent
 void renhdrum_permit(int on);                  // PermitVibration: off silences it at once
 void renhdrum_shutdown(void);                  // before the process ends (plat_exit): stops the worker and the haptics streams
@@ -20,6 +22,8 @@ static inline void renhdrum_start(void) {}
 static inline void renhdrum_attach(void *gamepad) { (void)gamepad; }
 static inline void renhdrum_detach(void *gamepad) { (void)gamepad; }
 static inline void renhdrum_vibration(int side, const float v[4]) { (void)side; (void)v; }
+static inline int renhdrum_triggers_wanted(void) { return 0; }
+static inline void renhdrum_trigger(int side, int what, float level) { (void)side; (void)what; (void)level; }
 static inline int renhdrum_claims(void) { return 0; }
 static inline void renhdrum_permit(int on) { (void)on; }
 static inline void renhdrum_shutdown(void) {}

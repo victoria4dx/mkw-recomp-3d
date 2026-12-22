@@ -44,6 +44,8 @@ int main(void) {
     renhdrum_attach(&pad);
     renhdrum_vibration(0, v);
     renhdrum_vibration(1, v);
+    for (int what = 0; what < 4; what++) renhdrum_trigger(what & 1, what, 0.5f);
+    printf("triggers=%d\n", renhdrum_triggers_wanted());
     printf("claims=%d\n", renhdrum_claims());
     renhdrum_permit(0);
     renhdrum_permit(1);

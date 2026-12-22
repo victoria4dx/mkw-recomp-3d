@@ -13,6 +13,7 @@
 #include <SDL3/SDL.h>
 
 #include "cfg.h"
+#include "drive_triggers.h"
 #include "dsu.h"
 #include "hacks.h"
 #include "host.h"
@@ -483,7 +484,7 @@ int input_pad_swap(int a, int b) {
 
 // The game had two of its players trade controllers (nn::hid SwapNpadAssignment: at its title screen the controller that
 // starts the game becomes player 1's). The gamepads trade here, so that all the host does for player 1 stays with the
-// controller in their hands: the keyboard beside it, motion, the host's own buttons (22/12/2026: a Flydigi
+// controller in their hands: the keyboard beside it, RenHDrum, motion, the host's own buttons (22/12/2026: a Flydigi
 // Apex 5 listed after another XInput device played as player 1 without any of them). 0 and nothing done when either has
 // no gamepad, for player 1 with MKW_PAD_P2, and, with several people playing, while player 1 is on the keyboard: it is
 // they who change seats then, not the gamepad beside them. The caller changes who reads what itself in those cases.
@@ -1129,6 +1130,48 @@ void input_plugin(int on) {
     ikb_cursor_update();
 }
 
+// The triggers bound to one of the game's buttons in `mask` (Switch bits), as DRIVE_LEFT | DRIVE_RIGHT. glock held.
+static int triggers_bound(uint64_t mask) {
+    int layout = pad_layout < 0 ? PAD_LAYOUT_NINTENDO : pad_layout, on = 0;
+    for (int i = 0; i < input_map.npads[layout]; i++) {
+        PadBinding b = input_map.pads[layout][i];
+        if (mask >> b.action & 1) on |= b.pad == PAD_ZL ? DRIVE_LEFT : b.pad == PAD_ZR ? DRIVE_RIGHT : 0;
+    }
+    return on;
+}
+
+// Player 1's force triggers (drive_triggers.h) from what the game was just given: `b` its buttons, lx the left stick's
+// x, blocked while a menu, a text entry or a plugin has the input. A pause has no kart camera (kart_feel_poll).
+static void drive_triggers(uint64_t b, int32_t lx, int blocked) {
+    static volatile int32_t busy;
+    static uint64_t fed_at;
+    static DriveState s;
+    if (!renhdrum_triggers_wanted() || plat_cas32(&busy, 1, 0)) return;
+    uint64_t now = plat_now_ns();
+    if (now - fed_at >= 8000000ull) {   // 125 times a second at most: the game may poll more than once a frame
+        fed_at = now;
+        DriveState was = s;
+        WheelFeel f = {0};
+        DriveIn in = {.accel = b >> B_A & 1, .brake = b >> B_B & 1, .drift = (b >> B_R | b >> B_ZR) & 1,
+                      .steer = (float)lx / 32767};
+        in.driving = !blocked && !wheel_owns_rumble(0) && kart_feel_poll(0, &f);
+        in.speed = f.speed, in.air = f.air;
+        plat_mutex_lock(&glock);
+        in.accel_on = triggers_bound(1ull << B_A), in.brake_on = triggers_bound(1ull << B_B);
+        in.drift_on = triggers_bound(1ull << B_R | 1ull << B_ZR);
+        plat_mutex_unlock(&glock);
+        drive_triggers_step(&s, &in);
+        const char *log = cfg_get("MKW_WHEEL_FEEL_LOG");
+        for (int k = 0; k < 2; k++) {
+            if (s.side[k].what || was.side[k].what) renhdrum_trigger(k, s.side[k].what, s.side[k].level);
+            if (s.side[k].what != was.side[k].what && log && atoi(log) > 0)
+                rt_log("triggers: %s %s %.2f (speed %.2f)", k ? "right" : "left",
+                       (const char *const[]){"off", "throttle", "brake", "drift"}[s.side[k].what], s.side[k].level, f.speed);
+        }
+    }
+    plat_xchg32(&busy, 0);
+}
+
 // What one flag (g_block, g_menu, g_plugin) does to the game's input. State 1 (open): everything is zeroed, 1 returned. State 2
 // (closed, waiting for the release): only the buttons held at the first poll after the close stay ignored, each until it
 // is let go (and a stick whose direction is among them stays at rest), so the press that closed it does not reach the
@@ -1171,8 +1214,9 @@ void input_poll(uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_
     lat_input_read();   // MKW_LATENCY: the first read of each frame
     poll_merged(buttons, lx, ly, rx, ry);
     int32_t axes[4] = {*lx, *ly, *rx, *ry};
-    gates(0, buttons, axes);
+    int off = gates(0, buttons, axes);
     *lx = axes[0]; *ly = axes[1]; *rx = axes[2]; *ry = axes[3];
+    drive_triggers(*buttons, *lx, off);
 }
 
 // The gamepad of a player from 2 on, 0 without one. who: the player a wheel plays for, -1 for the host UI's read.
