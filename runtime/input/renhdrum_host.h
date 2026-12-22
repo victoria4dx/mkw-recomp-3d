@@ -1,8 +1,8 @@
 // RenHDrum (github.com/trzz1214/RenHDrum, MIT or Apache-2.0): the DualSense's haptics, and HD Rumble on a Pro Controller,
-// an Xbox One S and a Steam Controller, from the game's own vibration values (amplitude and frequency of two bands per
+// an Xbox One S, a Steam Controller and a Flydigi Apex 5 (grips and force triggers), from the game's own vibration values (amplitude and frequency of two bands per
 // side), not the two motor strengths SDL_RumbleGamepad takes. Off by default (MKW_RENHDRUM=1, mkw.ini [input]); Windows
-// only, and only when renhdrum.dll (a release asset of RenHDrum, 0.5.x) is beside the exe: without it, or with another
-// version, every call here does nothing and the gamepad rumbles as before.
+// only, and only when renhdrum.dll (0.8.1 or a later 0.x; the Apex 5's triggers need the fork named in renhdrum.h) is beside
+// the exe: without it, or with an older version, every call here does nothing and the gamepad rumbles as before.
 // Only player 1's gamepad: the bridge sends every value to every gamepad it holds, and each player has a vibration of
 // their own. Called from input.c (start, gamepad opened and closed) and sdk/ov/ov_input.c (the game's values).
 #pragma once

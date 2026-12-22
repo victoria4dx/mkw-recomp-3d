@@ -17,7 +17,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = Path(__file__).resolve().parent
 INPUT = ROOT / "runtime/input"
-RIGHT_VERSION = "0x000500"  # RENHDRUM_VERSION of runtime/input/renhdrum.h: 0.5.0
+RIGHT_VERSION = "0x000801"  # RENHDRUM_VERSION of runtime/input/renhdrum.h: 0.8.1
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="the bridge is Windows only")
 
@@ -84,8 +84,8 @@ def test_without_the_dll_the_log_says_why_and_the_gamepad_keeps_its_motors(tmp_p
 
 
 def test_a_dll_of_another_version_is_refused(tmp_path: Path) -> None:
-    out = run(build(tmp_path, "0x000300"), "1")
-    assert "Incompatible renhdrum.dll (0x000300" in out
+    out = run(build(tmp_path, "0x000500"), "1")  # the release tools/prepare/libs.tsv pins
+    assert "Incompatible renhdrum.dll (0x000500" in out
     assert "claims=0" in out
 
 
