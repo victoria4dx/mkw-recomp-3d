@@ -74,6 +74,9 @@ typedef struct {
     // with the views' scene blocks, and in it the mask of the blocks ready this frame and last frame's; 0: no wait
     uint64_t haze_map_slot, haze_map_fn, scene_blocks;
     uint16_t scene_ready, scene_ready_last;
+    // stereo_cull.c: the vtable slot of the per-view call before the scene is culled and the method in it; the vtable of
+    // the view volumes; 0: the volume stays the game camera's
+    uint64_t cull_view_slot, cull_view_fn, view_volume_class;
     // lod_distance.c: the vtable slot of the levels of detail's preparation, once a frame, and the method in it; 0: the
     // detail distance is only what the RomFS overlay says at start
     uint64_t lod_prepare_slot, lod_prepare_fn;

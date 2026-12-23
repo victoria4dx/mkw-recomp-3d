@@ -107,8 +107,9 @@ struct Ctx {
     uint64_t used = 0;
 };
 struct {
-    Ctx c[3];
+    Ctx c[6];   // three, and the right eye's three (stereoscopic 3D)
     int cur = 0, failed = 0;
+    int eye[2] = {0, 3};   // each eye's last one: its history goes on in it
     uint64_t tick = 0;
     ffxContext ctx = nullptr;   // the current one's
 } U;
@@ -264,17 +265,18 @@ uint64_t versions_of(FfxApi &api, unsigned major) {
 int context_for(FfxApi &api, uint32_t mw, uint32_t mh, uint32_t ow, uint32_t oh, int hdr, uint64_t version_id,
                 int *changed) {
     U.tick++;
-    for (int i = 0; i < 3; i++) {
+    const int right = vk_tmp_ffx_view & VK_TMP_RIGHT ? 1 : 0, first = 3 * right;
+    for (int i = first; i < first + 3; i++) {
         Ctx &x = U.c[i];
         if (x.ctx && x.api == &api && x.ow == ow && x.oh == oh && mw <= x.mw && mh <= x.mh && x.hdr == hdr &&
             x.version == version_id) {
-            *changed = i != U.cur;
-            U.cur = i, x.used = U.tick, U.ctx = x.ctx;
+            *changed = i != U.eye[right];
+            U.cur = U.eye[right] = i, x.used = U.tick, U.ctx = x.ctx;
             return 1;
         }
     }
-    int pick = 0;
-    for (int i = 0; i < 3; i++) {
+    int pick = first;
+    for (int i = first; i < first + 3; i++) {
         if (!U.c[i].ctx) { pick = i; break; }
         if (U.c[i].used < U.c[pick].used) pick = i;
     }
@@ -288,7 +290,7 @@ int context_for(FfxApi &api, uint32_t mw, uint32_t mh, uint32_t ow, uint32_t oh,
         }
         U.c[pick].ctx = nullptr;
     }
-    U.cur = pick, *changed = 1;
+    U.cur = U.eye[right] = pick, *changed = 1;
     const VkCtx *c = vk_ctx();
     ffxCreateContextDescUpscale d = {};
     d.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
