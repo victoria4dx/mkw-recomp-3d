@@ -5,6 +5,8 @@ as the game makes it):
 - every point an eye sees is inside, near and far, on both sides, with an off-centre projection too; nothing much else is
 - the world's planes, their copies, the corners and the box say the same; doing it twice changes nothing
 - the hook runs the game's method first with its arguments, and leaves the volume in 2D, at another stage, for another class
+- in 2D nothing is touched and nothing logged: the slot changes with the first picture in 3D, once,
+  in a page opened for that write alone
 - the slot is left alone when it holds another function, on a version without the addresses and with MKW_STEREO_CULL=0
 
 Usage: uv run pytest tests/runtime/core/boot/test_stereo_cull.py
@@ -45,7 +47,18 @@ static int rt_knob(const char *n, const char *def) {
     return !strcmp(n, "STEREO_CULL") && atoi(e ? e : def);
 }
 #define RT_KNOB_ON(mode) (mode)
-static void rt_log(const char *f, ...) { (void)f; }
+enum { PLAT_PROT_NONE, PLAT_PROT_READ, PLAT_PROT_RW };
+static int prot = PLAT_PROT_READ, opened;
+static uint64_t open_was, shut_was;   // what the slot held as its page was opened and shut
+static int plat_mem_state(uint64_t a, uint64_t limit, uint64_t *end) { return (void)a, *end = limit, prot; }
+static int plat_mem_protect(uint64_t a, uint64_t n, int to) {
+    if (a & 0xfff || n != 0x1000 || (uint64_t)(uintptr_t)&mem[1] - a >= n) return 0;
+    if (to == PLAT_PROT_RW) open_was = mem[1], opened++;
+    else shut_was = mem[1];
+    return prot = to, 1;
+}
+static int logged;
+static void rt_log(const char *f, ...) { (void)f, logged++; }
 static float vk_st_apart(float *conv) { *conv = conv_now; return apart; }
 static void rt_register_host(uint64_t a, void (*fn)(Cpu *)) { host = a - PAGE < 0x1000 ? fn : NULL; }
 static void rt_call(Cpu *c, uint64_t fn, int n, ...) {
@@ -100,8 +113,13 @@ int main(int argc, char **argv) {
     if (!strcmp(s, "other")) version.cull_view_fn = METHOD + 8;
     if (!strcmp(s, "unknown")) version.cull_view_slot = 0;
     mem[1] = rt_main_addr(METHOD);
+    stereo_cull_on();   // (a replayed capture: no game)
     stereo_cull_host(PAGE), stereo_cull_init(PAGE);
-    if (mem[1] == rt_main_addr(METHOD)) { puts("alone"); return 0; }
+    if (mem[1] != rt_main_addr(METHOD) || logged) return 6;
+    stereo_cull_on(), stereo_cull_on();
+    if (mem[1] == rt_main_addr(METHOD)) { printf("alone %d\n", logged); return 0; }
+    if (orig != rt_main_addr(METHOD) || logged) return 7;
+    if (opened != 1 || open_was != orig || shut_was != mem[1] || prot != PLAT_PROT_READ) return 8;
     if (mem[1] - PAGE >= 0x1000) return 4;
     if (argc > 2) p02 = (float)atof(argv[2]);
     if (!strcmp(s, "real")) {   // read from the game: the camera, its projection and the world's planes it made of them
@@ -190,9 +208,9 @@ def test_the_hook(exe: Path, case: str, changed: str) -> None:
 
 @pytest.mark.parametrize("why", ["other", "unknown"])
 def test_the_slot_is_left_alone(exe: Path, why: str) -> None:
-    assert out(exe, why) == ["alone"]
+    assert out(exe, why) == ["alone", "1"]
 
 
 def test_switched_off(exe: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CULL", "0")
-    assert out(exe, "3d") == ["alone"]
+    assert out(exe, "3d") == ["alone", "0"]

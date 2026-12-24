@@ -1949,6 +1949,14 @@ void vk_tmp_right_eye(void) {
     other_eye();
 }
 
+void vk_tmp_one_eye(void) {
+    Own *own[] = {&R.prevc[1], &R.right_z[0], &R.right_z[1], &R.split_mv};
+    for (size_t i = 0; i < sizeof own / sizeof *own; i++) own_retire(own[i], tmp_fence, 0);
+    for (int i = FEATS; i < 2 * FEATS; i++)
+        if (FC[i].feat) vk_tmp_defer(feat_release, FC[i].feat), FC[i] = (Feat){0};
+    vk_tmp_ffx_one_eye();
+}
+
 void vk_tmp_present(uint64_t frame) {
     if (wheel_feel_wanted()) wheel_feel_frame();   // the frame's scene cameras to the wheel's road feel
     read_cfg();

@@ -1116,6 +1116,10 @@ msgctxt "UI_MENU_LEIA_ELSEWHERE"
 msgid "The window is not on the 3D display: the picture is flat."
 msgstr ""
 
+msgctxt "UI_MENU_LEIA_RESTART"
+msgid "The 3D display needs a restart of the game. The picture is flat until then."
+msgstr ""
+
 msgctxt "UI_MENU_SHARPNESS"
 msgid "FSR sharpness"
 msgstr "Ketajaman FSR"

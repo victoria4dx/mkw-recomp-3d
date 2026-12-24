@@ -23,6 +23,7 @@
 #include "host.h"
 #include "platform/platform.h"
 #include "vk_draw_internal.h"
+#include "vk_temporal.h"
 
 _Thread_local int vk_st_eye;
 
@@ -62,6 +63,7 @@ static struct {
     int chandles;
     uint64_t rec[8 + 3 * (VK_EXEC_CALL_DEPTH + 1) * 2];   // our recordings
     uint64_t frames, seen;
+    int on;                         // the last submission found 3D on
 } S;
 
 // ---- settings
@@ -191,7 +193,13 @@ int vk_st_holds(uint64_t addr, uint64_t size) {
 
 const uint64_t *vk_st_plan(const VkExec *ex, const uint64_t *handles, int *n) {
     S.planned = 0, S.first = S.start = NULL, S.canvas = NULL, S.nsnap = 0, S.nview = 0, S.nbox = 0;
-    if (!*n || !vk_st_mode()) return handles;
+    if (!*n) return handles;
+    if (!vk_st_mode()) {
+        if (S.on) S.on = 0, vk_st_pics_drop(), vk_tmp_one_eye();
+        return handles;
+    }
+    S.on = 1;
+    stereo_cull_on();
     for (int i = 0; i < *n; i++)
         if (!handles[i]) return handles;   // (vk_exec_record names it)
     const p_set_rt *rt = &ex->rt;

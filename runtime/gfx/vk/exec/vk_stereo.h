@@ -68,6 +68,7 @@ int vk_st_hit(uint64_t addr, uint64_t n);        // a row of the uniform range d
 // ---- between vk_stereo.c and vk_stereo_pic.c
 void vk_st_pic_copy(VkExec *ex, const tex_t *canvas, int right);   // the canvas now into that eye's half
 void vk_st_pic_gone(const tex_t *canvas);                          // drawn into without a second eye: one picture again
+void vk_st_pics_drop(void);   // 3D was turned off: the images go when the GPU is done with the submission being recorded
 float vk_st_apart(float *conv);   // any thread: how far each eye's far distance is from the camera's, in ndc (0: 2D), and the
                                  // furthest convergence of the views drawn last (stereo_cull.c)
 

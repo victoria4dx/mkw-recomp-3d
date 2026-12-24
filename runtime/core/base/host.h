@@ -453,7 +453,8 @@ void race_scene_init(uint64_t patch_page);                 // point the race nod
 void scene_order_host(uint64_t patch_page);                // scene_order.c: register its host function (patches.c)
 void scene_order_init(uint64_t patch_page);                // the haze map's draw waits for the scene block (its slot)
 void stereo_cull_host(uint64_t patch_page);                // stereo_cull.c: register its host function (patches.c)
-void stereo_cull_init(uint64_t patch_page);                // 3D: the game draws what either eye sees (a vtable slot)
+void stereo_cull_init(uint64_t patch_page);
+void stereo_cull_on(void);                                 // 3D: from now on the game draws what either eye sees (a vtable slot)
 void lod_distance_host(uint64_t patch_page);               // lod_distance.c: register its host function (patches.c)
 void lod_distance_init(uint64_t patch_page);               // MKW_DETAIL_DISTANCE, live (a vtable slot)
 int race_scene_on(void);                                   // the game is in a race (game.c: 20 and 15 fps only there)

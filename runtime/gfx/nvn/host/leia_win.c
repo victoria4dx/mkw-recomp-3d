@@ -315,16 +315,16 @@ int leia_weave(uint64_t ready, uint64_t done) {
         L.told = 1, L.at = r;
         guarded(c_window, L.hwnd);
     }
-    ID3D11DeviceContext4_Wait(L.ctx4, L.fence, ready);
+    if (FAILED(ID3D11DeviceContext4_Wait(L.ctx4, L.fence, ready))) return -1;
     D3D11_VIEWPORT vp = {0, 0, (float)L.w, (float)L.h, 0, 1};
     ID3D11DeviceContext_OMSetRenderTargets(L.ctx, 1, &L.rtv, NULL);
     ID3D11DeviceContext_RSSetViewports(L.ctx, 1, &vp);
     int ok = guarded(c_weave, NULL);
     ID3D11RenderTargetView *none = NULL;
     ID3D11DeviceContext_OMSetRenderTargets(L.ctx, 1, &none, NULL);
-    ID3D11DeviceContext4_Signal(L.ctx4, L.fence, done);
+    if (FAILED(ID3D11DeviceContext4_Signal(L.ctx4, L.fence, done))) ok = -1;
     ID3D11DeviceContext_Flush(L.ctx);
-    return ok;
+    return FAILED(ID3D11Device_GetDeviceRemovedReason(L.dev)) ? -1 : ok;
 }
 
 int leia_record(VkCommandBuffer cb) { return (void)cb, 1; }   // Direct3D weaves (leia_weave)

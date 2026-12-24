@@ -33,6 +33,10 @@ static void drop(struct Pic *p) {
     memset(p, 0, sizeof *p);
 }
 
+void vk_st_pics_drop(void) {   // (the presents before this submission have taken theirs: vk_present_drain)
+    for (int i = 0; i < PICS; i++) drop(&pic[i]);
+}
+
 static struct Pic *find(VkImage canvas) {
     for (int i = 0; i < PICS; i++)
         if (canvas && pic[i].canvas == canvas) return &pic[i];

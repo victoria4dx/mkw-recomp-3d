@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "host.h"
+#include "platform/platform.h"
 #include "version.h"
 #include "vk_stereo.h"
 
@@ -70,7 +71,7 @@ int stereo_cull_widen(float *e, float d, float s) {
     return 1;
 }
 
-static uint64_t orig, volume_class;
+static uint64_t page, orig, volume_class;
 static int mode;   // MKW_STEREO_CULL (rt_knob): 0 leaves the game's volume
 
 static void host_cull_view(Cpu *c) {
@@ -92,8 +93,23 @@ static void host_cull_view(Cpu *c) {
 
 void stereo_cull_host(uint64_t patch_page) { rt_register_host(patch_page + STEREO_CULL_HOST, host_cull_view); }
 
-// With main relocated, before the game runs
-void stereo_cull_init(uint64_t patch_page) {
+// The game has made its vtables read-only by then: the slot's page is opened for the one write. A call in progress goes on.
+static int slot_set(uint64_t *slot, uint64_t to) {
+    uint64_t at = (uint64_t)(uintptr_t)slot & ~0xfffull, end;
+    int was = plat_mem_state(at, at + 0x1000, &end);
+    if (was != PLAT_PROT_RW && !plat_mem_protect(at, 0x1000, PLAT_PROT_RW)) return 0;
+    __atomic_store_n(slot, to, __ATOMIC_RELEASE);
+    if (was != PLAT_PROT_RW) plat_mem_protect(at, 0x1000, was);
+    return 1;
+}
+
+void stereo_cull_init(uint64_t patch_page) { page = patch_page; }   // with main relocated, before the game runs
+
+// Once, with the first picture in 3D: a game that stays in 2D keeps its own function, and its log says nothing.
+void stereo_cull_on(void) {
+    static int done;
+    if (done || !page) return;   // (a replayed capture has no game)
+    done = 1;
     const RtVersion *v = rt_version();
     if (!(mode = rt_knob("STEREO_CULL", "1"))) return;
     uint64_t *slot = (uint64_t *)(uintptr_t)rt_main_addr(v->cull_view_slot);
@@ -103,5 +119,5 @@ void stereo_cull_init(uint64_t patch_page) {
     }
     volume_class = rt_main_addr(v->view_volume_class);
     orig = *slot;
-    *slot = patch_page + STEREO_CULL_HOST;
+    if (!slot_set(slot, page + STEREO_CULL_HOST)) rt_log("stereo cull: the game's vtable could not be written");
 }

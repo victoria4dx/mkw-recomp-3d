@@ -260,6 +260,11 @@ extern "C" int vk_tmp_fsr3_sdk_upscale(VkCommandBuffer cb, const VkTmpRes *color
     return 1;
 }
 
+extern "C" void vk_tmp_fsr3_sdk_one_eye(void) {   // 3D was turned off
+    for (auto &x : U.c)
+        if (x && x->view & VK_TMP_RIGHT) vk_tmp_defer(ctx_free, x), x = nullptr;
+}
+
 extern "C" void vk_tmp_fsr3_sdk_shutdown(void) {
     int any = 0;
     for (int i = 0; i < NCTX; i++) any |= U.c[i] != nullptr;

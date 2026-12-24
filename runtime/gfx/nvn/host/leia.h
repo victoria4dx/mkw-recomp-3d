@@ -24,7 +24,8 @@ typedef struct {
     void *fence;   // a Direct3D fence, which Vulkan has as a timeline semaphore
 } LeiaShared;
 
-enum { LEIA_FAIL_RUNTIME = 1, LEIA_FAIL_DISPLAY };   // no usable runtime installed; no service or no display
+// no usable runtime installed; no service or no display; (gfx_leia.c) Vulkan's side of it is missing until a restart
+enum { LEIA_FAIL_RUNTIME = 1, LEIA_FAIL_DISPLAY, LEIA_FAIL_RESTART };
 
 // Loads the runtime, makes its context and the weaver, and turns the display's lens on: a second or more, on a thread of
 // its own. 0, or why not (LEIA_FAIL_*) with the reason for the log in err.
@@ -32,8 +33,10 @@ int leia_open(const LeiaOpen *o, LeiaShared *s, char *err, int n);
 // The two images as Vulkan has them, before the first weave. 0: they cannot be used.
 int leia_attach(VkImageView views, VkImageView woven);
 int leia_on_display(void);   // the window is where the runtime can weave (asked now and then: it looks at the screens)
-// Windows: queues the weave of what is in the views' texture once the fence has reached `ready`; the fence becomes
-// `done` when the woven texture is complete. 0: the runtime failed (the fence becomes `done` all the same).
+// Windows: queues the weave of what is in the views' texture once the fence has reached `ready`, which a submission Vulkan
+// has accepted must signal: Direct3D's queue stops there until it does. The fence becomes `done` when the woven texture is
+// complete. 0: the runtime failed (the fence becomes `done` all the same). -1: Direct3D did not take the wait or the
+// signal, so nothing may wait for `done`.
 int leia_weave(uint64_t ready, uint64_t done);
 // Linux: the same into cb, from the views in SHADER_READ_ONLY_OPTIMAL to the woven image in COLOR_ATTACHMENT_OPTIMAL;
 // then, once cb is submitted, its queue (the runtime writes the newest eye positions into the waiting weave).

@@ -259,6 +259,7 @@ static void stereo_rows(void) {
     case LEIA_NO_RUNTIME: opt_text(UI_MENU_LEIA_NO_RUNTIME, true); break;
     case LEIA_NO_DISPLAY: opt_text(UI_MENU_LEIA_NO_DISPLAY, true); break;
     case LEIA_ELSEWHERE: opt_text(UI_MENU_LEIA_ELSEWHERE, true); break;
+    case LEIA_RESTART: opt_text(UI_MENU_LEIA_RESTART, true); break;
     default: break;
     }
     const auto needs = [&](bool display) {

@@ -498,10 +498,10 @@ static int create_device(void) {
         CHAIN(placed, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAP_MEMORY_PLACED_FEATURES_EXT);
     }
 #ifdef _WIN32
-    if (has_ext(ep, ne, "VK_KHR_external_memory_win32") && has_ext(ep, ne, "VK_KHR_external_semaphore_win32")) {
-        g_vk.has_d3d_share = 1;   // (their names are in vulkan_win32.h, which needs windows.h)
-        ext[n_ext++] = "VK_KHR_external_memory_win32";
-        ext[n_ext++] = "VK_KHR_external_semaphore_win32";
+    if (vk_st_mode() == VK_ST_LEIA) {   // only a 3D display's weaver needs them: chosen later, it asks for a restart
+        int both = has_ext(ep, ne, "VK_KHR_external_memory_win32") && has_ext(ep, ne, "VK_KHR_external_semaphore_win32");
+        g_vk.has_d3d_share = both ? 1 : -1;   // (their names are in vulkan_win32.h, which needs windows.h)
+        if (both) ext[n_ext++] = "VK_KHR_external_memory_win32", ext[n_ext++] = "VK_KHR_external_semaphore_win32";
     }
 #else
     if (has_ext(ep, ne, VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME) &&   // zero-copy pools (vk_mem_zc.c)

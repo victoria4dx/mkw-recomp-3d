@@ -53,6 +53,7 @@ static struct {
     uint64_t frames;
     int late;          // late latching as logged last
     int fails;
+    int breaks;        // submissions that failed, since the mode was chosen
 } G;
 
 // ---- images and the semaphore
@@ -193,6 +194,11 @@ static void say(const char *why) {   // once, not at every try
     rt_log("gfx: 3D display: %s: the picture stays flat%s", why, G.failed == LEIA_FAIL_DISPLAY ? ", trying again every few seconds" : "");
 }
 
+static int refuse(int why, const char *text) {
+    snprintf(G.err, sizeof G.err, "%s", text), G.failed = why;
+    return say(G.err), 0;
+}
+
 // ---- the present thread
 
 static void tune(void) {
@@ -228,7 +234,8 @@ int gfx_leia_ready(VkFormat fmt, uint32_t w, uint32_t h, GfxLeiaViews *out) {
         G.retry = now + RETRY_NS;
         VkCtx *c = vk_ctx();
 #ifdef _WIN32
-        if (!c->has_d3d_share) return G.failed = LEIA_FAIL_RUNTIME, say("the GPU's driver cannot share images with Direct3D"), 0;
+        if (!c->has_d3d_share) return refuse(LEIA_FAIL_RESTART, "chosen after the start, it needs a restart of the game");
+        if (c->has_d3d_share < 0) return refuse(LEIA_FAIL_RUNTIME, "the GPU's driver cannot share images with Direct3D");
 #endif
         VkPhysicalDeviceIDProperties id = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES};
         VkPhysicalDeviceProperties2 pid = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &id};
@@ -241,8 +248,7 @@ int gfx_leia_ready(VkFormat fmt, uint32_t w, uint32_t h, GfxLeiaViews *out) {
     case OPENED:
         if (!attach()) {
             detach();
-            G.failed = LEIA_FAIL_RUNTIME;
-            say("its images could not be shared with Vulkan");
+            refuse(LEIA_FAIL_RUNTIME, "its images could not be shared with Vulkan");
             G.retry = UINT64_MAX;   // it would fail the same way again
             work(CLOSING);
             return 0;
@@ -280,7 +286,7 @@ int gfx_leia_ready(VkFormat fmt, uint32_t w, uint32_t h, GfxLeiaViews *out) {
 
 void gfx_leia_idle(void) {
     int s = __atomic_load_n(&G.state, __ATOMIC_ACQUIRE);
-    if (s == CLOSED) G.retry = 0, G.failed = 0, G.said[0] = 0;
+    if (s == CLOSED) G.retry = 0, G.failed = 0, G.said[0] = 0, G.breaks = 0;
     if (s != OPENED && s != READY) return;
     if (s == READY) detach();
     else handles_close();
@@ -344,6 +350,17 @@ static VkSemaphoreSubmitInfo sem_at(VkSemaphore s, uint64_t v, VkPipelineStageFl
     return (VkSemaphoreSubmitInfo){.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO, .semaphore = s, .value = v, .stageMask = stage};
 }
 
+// A submission failed, here or in Direct3D: neither waits for the other any more, and the picture is flat until the weaver
+// has been made anew. The third time it stays flat.
+static VkResult broken(VkResult r, const char *what) {
+    rt_log("gfx: 3D display: %s (%d)%s", what, (int)r, ++G.breaks < 3 ? ": the picture is flat until it is started again" : "");
+    detach();
+    G.retry = G.breaks < 3 ? plat_now_ns() + RETRY_NS : UINT64_MAX;
+    if (G.breaks >= 3) refuse(LEIA_FAIL_RUNTIME, "it failed three times");
+    work(CLOSING);
+    return r;
+}
+
 VkResult gfx_leia_submit(const GfxLeiaSubmit *s) {
     VkCommandBuffer copy = G.cb[s->slot % SLOTS];
     int ok = record_copy(copy, s->dst);
@@ -366,9 +383,10 @@ VkResult gfx_leia_submit(const GfxLeiaSubmit *s) {
         vk_queue_lock();
         r = vkQueueSubmit2(s->queue, 1, &first, VK_NULL_HANDLE);
         vk_queue_unlock();
-        if (r != VK_SUCCESS) return r;
+        if (r != VK_SUCCESS) return broken(r, "the eyes' pictures were not submitted");   // `ready` will not come
         G.value = done;
         ok = leia_weave(ready, done);
+        if (ok < 0) return broken(VK_ERROR_UNKNOWN, "Direct3D took no weave");   // `done` will not come
         wait[1] = sem_at(G.sem, done, VK_PIPELINE_STAGE_2_TRANSFER_BIT);
         last.waitSemaphoreInfoCount = 2, last.commandBufferInfoCount = 1, last.pCommandBufferInfos = cb + 1;
     }
@@ -376,6 +394,7 @@ VkResult gfx_leia_submit(const GfxLeiaSubmit *s) {
     r = vkQueueSubmit2(s->queue, 1, &last, s->fence);
     if (r == VK_SUCCESS && !G.sem) leia_submitted(s->queue);
     vk_queue_unlock();
+    if (r != VK_SUCCESS) return broken(r, "the woven picture was not submitted");
     G.frames++;
     G.fails = ok ? 0 : G.fails + 1;
     if (G.fails == 30) {   // half a second of nothing: started again, or flat if that fails
@@ -408,6 +427,6 @@ void gfx_leia_quit(void) {
 int gfx_leia_state(void) {
     int s = __atomic_load_n(&G.state, __ATOMIC_ACQUIRE), f = __atomic_load_n(&G.failed, __ATOMIC_RELAXED);
     if (s == READY) return G.on_display ? LEIA_WEAVING : LEIA_ELSEWHERE;
-    if (f) return f == LEIA_FAIL_RUNTIME ? LEIA_NO_RUNTIME : LEIA_NO_DISPLAY;
+    if (f) return f == LEIA_FAIL_RUNTIME ? LEIA_NO_RUNTIME : f == LEIA_FAIL_RESTART ? LEIA_RESTART : LEIA_NO_DISPLAY;
     return s == OPENING || s == OPENED ? LEIA_STARTING : LEIA_IDLE;
 }

@@ -87,6 +87,7 @@ typedef enum {
     UI_MENU_STEREO_NO_HDR,         // under HDR while a 3D display is used
     // under the 3D picture with a 3D display picked: how it goes
     UI_MENU_LEIA_STARTING, UI_MENU_LEIA_WEAVING, UI_MENU_LEIA_NO_RUNTIME, UI_MENU_LEIA_NO_DISPLAY, UI_MENU_LEIA_ELSEWHERE,
+    UI_MENU_LEIA_RESTART,
     UI_MENU_SHARPNESS, UI_MENU_SHARPNESS_DESC,
     UI_MENU_SHARPNESS_FSR_ONLY,   // under Sharpness when the upscaler is not AMD FSR 1
     UI_MENU_GROUP_RESOLUTION, UI_MENU_GROUP_PERFORMANCE,   // the Graphics tab's group headings

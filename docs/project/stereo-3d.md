@@ -1,7 +1,8 @@
 # Stereoscopic 3D
 
 Optional, off by default. Settings in `mkw.ini` (section `[display]`), in the launcher's settings and in the F1 menu, at
-the end of the Screen tab. All of them change live.
+the end of the Screen tab. All of them change live, but for `leiasr` on Windows, which has to be the setting when the game
+starts: the menu says so when it is chosen later.
 
 | Setting | Values | What it does |
 |---|---|---|
@@ -76,6 +77,8 @@ frame or two later, then the convergence jumps to its place. In split screen eve
 **What it costs.** Uncapped at 3840x2160 per eye on an RTX 5090 (24 karts, 21/12/2026): 5.7 ms of GPU time a frame
 against 3.6 ms in 2D (1.6 times), 78 fps against 98. Less than double, because shadow maps and simulations are shared.
 
+**Turned off.** The eyes' pictures and what the upscalers kept for the right eye are freed once the GPU is done with them.
+
 **With other settings.** Frame generation is off in 3D. HDR works with every output but `leiasr`, whose runtime takes 8-bit
 pictures. Screenshots of a `leiasr` picture show the left eye.
 
@@ -86,6 +89,9 @@ under their lens. The display's own software does that; it is not part of this g
 `stereo = leiasr`. The game shows the 2D picture until it is ready, when it is missing, and when the window is on another
 display; the menu says which.
 
+- The weaver draws with Direct3D on Windows. Vulkan's extensions for sharing images with it are asked for only when the
+  game starts with `leiasr`. The two APIs wait for each other through one fence, and only for what the other has accepted:
+  when a submission fails on either side, the picture is flat and the weaver is made anew, three times at most.
 - **Windows**: found in `Program Files` under `LeiaSR`, `Acer\SpatialLabs`, `Samsung\Odyssey3D` or `Simulated Reality`,
   else on `PATH` (`runtime/gfx/nvn/host/leia_win.c`). Tested with 1.34.10.
 - **Linux**: `libLeiaSR_runtime.so` from [LeiaInc/LeiaSR-Runtime](https://github.com/LeiaInc/LeiaSR-Runtime)
@@ -109,4 +115,5 @@ display; the menu says which.
 - `tests/runtime/core/boot/test_stereo_cull.py` (what either eye sees is inside the volume),
   `tests/runtime/gfx/vk/exec/test_vk_stereo.py` (camera arithmetic, automatic convergence), `test_vk_stereo_dep.py` beside it
   (what the right eye repeats),
-  `tests/runtime/gfx/nvn/host/test_gfx_eyes.py` (layouts).
+  `tests/runtime/gfx/nvn/host/test_gfx_eyes.py` (layouts), `test_gfx_leia.py` beside it (the order between Vulkan and
+  Direct3D).

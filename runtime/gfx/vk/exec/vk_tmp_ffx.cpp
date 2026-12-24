@@ -50,6 +50,7 @@ extern "C" int vk_tmp_fsr3_sdk_upscale(VkCommandBuffer cb, const VkTmpRes *color
                                        const VkTmpRes *mv, const VkTmpRes *out, float jx, float jy, int reset,
                                        float frame_ms, float znear, float zfar, float fov_y, int hdr, float sharpness);
 extern "C" void vk_tmp_fsr3_sdk_shutdown(void);
+extern "C" void vk_tmp_fsr3_sdk_one_eye(void);
 #endif
 
 namespace {
@@ -258,6 +259,18 @@ uint64_t versions_of(FfxApi &api, unsigned major) {
     return id;
 }
 
+void doom(Ctx &x) {   // destroyed once the GPU is done with the submission being recorded
+    Doomed *d = (Doomed *)malloc(sizeof *d);
+    if (d) {
+        d->api = x.api, d->ctx = x.ctx;
+        vk_tmp_defer(ctx_destroy, d);
+    } else {   // not destroyed now: that submission may still use it
+        rt_log("ffx: no memory to destroy an upscaling context later: it is kept until the end");
+    }
+    if (U.ctx == x.ctx) U.ctx = nullptr;
+    x.ctx = nullptr;
+}
+
 // api: the library to make it with (A, or F for Linux's fsr4). version_id: the provider version to pin (versions_of),
 // 0 for the library's own choice. Both are part of the key, so a live change between fsr3 and fsr4 makes (or finds)
 // the other version's context and resets the history; the two can live at once in one library (the SDK allows several
@@ -280,16 +293,7 @@ int context_for(FfxApi &api, uint32_t mw, uint32_t mh, uint32_t ow, uint32_t oh,
         if (!U.c[i].ctx) { pick = i; break; }
         if (U.c[i].used < U.c[pick].used) pick = i;
     }
-    if (U.c[pick].ctx) {   // the least used one goes once the GPU is done with the submission being recorded
-        Doomed *d = (Doomed *)malloc(sizeof *d);
-        if (d) {
-            d->api = U.c[pick].api, d->ctx = U.c[pick].ctx;
-            vk_tmp_defer(ctx_destroy, d);
-        } else {   // not destroyed now: the submission being recorded may still use it
-            rt_log("ffx: no memory to destroy an upscaling context later: it is kept until the end");
-        }
-        U.c[pick].ctx = nullptr;
-    }
+    if (U.c[pick].ctx) doom(U.c[pick]);   // the least used one
     U.cur = U.eye[right] = pick, *changed = 1;
     const VkCtx *c = vk_ctx();
     ffxCreateContextDescUpscale d = {};
@@ -1113,6 +1117,14 @@ extern "C" int vk_tmp_ffx_fg(VkCommandBuffer cb, const VkTmpFgInputs *in, const 
     if (++FG.evals == 1 || FG.evals % 3600 == 0)
         rt_log("ffx: FSR 3.1 frame generation: %llu game frames", (unsigned long long)FG.evals);
     return 1;
+}
+
+extern "C" void vk_tmp_ffx_one_eye(void) {
+#if defined(__linux__)
+    vk_tmp_fsr3_sdk_one_eye();
+#endif
+    for (int i = 3; i < 6; i++)   // (context_for)
+        if (U.c[i].ctx) doom(U.c[i]);
 }
 
 extern "C" void vk_tmp_ffx_shutdown(void) {
