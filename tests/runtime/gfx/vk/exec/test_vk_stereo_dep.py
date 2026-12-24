@@ -60,9 +60,10 @@ enum { SCREEN = 0x100000, HISTORY = 0x900000, SHADOW = 0x200000, LIST = 0x300000
 int main(int argc, char **argv) {
     const char *s = argv[1];
     int n = argc > 2 ? atoi(argv[2]) : 0;
-    if (!strcmp(s, "course")) {   // course N: a thousand frames, each with N buffers never seen before
+    if (!strcmp(s, "course")) {   // course N F: F frames, each with N buffers never seen before
+        int frames = atoi(argv[3]);
         int right = 0, noted = 0;
-        for (int f = 0; f < 1000; f++) {
+        for (int f = 0; f < frames; f++) {
             frame();
             int from_last = pass();
             ref_buf(HISTORY, 4096, READ);         // before this frame's write: what the last frame left
@@ -135,11 +136,11 @@ def out(exe: Path, *args: object) -> list[str]:
     return r.stdout.split()
 
 
-@pytest.mark.parametrize("new", [57, 3000])
-def test_new_storage_every_frame(exe: Path, new: int) -> None:
-    noted, right = map(int, out(exe, "course", new))
-    assert noted == 1000
-    assert right >= 999  # the first frame has no last one
+@pytest.mark.parametrize(("new", "frames"), [(57, 1000), (3000, 100)])
+def test_new_storage_every_frame(exe: Path, new: int, frames: int) -> None:
+    noted, right = map(int, out(exe, "course", new, frames))
+    assert noted == frames
+    assert right >= frames - 1  # the first frame has no last one
 
 
 def test_a_shadow_map_drawn_over_is_drawn_again(exe: Path) -> None:

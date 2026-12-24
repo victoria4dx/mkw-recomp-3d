@@ -375,7 +375,10 @@ int main(void) {
     printf("%d ", turns_round(NULL));
     for (int i = 0; i < 5; i++) printf("%d ", turns_round(&p[i]));   // 257 takes 1's place
     int n = hashed;
-    printf("%d %d %d ", turns_round(&p[0]), turns_round(&p[0]), hashed - n);
+    // one value a printf: the compiler picks the order a call's arguments run in (Windows: the last one first)
+    printf("%d ", turns_round(&p[0]));
+    printf("%d ", turns_round(&p[0]));
+    printf("%d ", hashed - n);
     static const prog_t water = {4, 9};
     printf("%d %d %d %d", vk_st_mirrors(&water), vk_st_mirrors(&water), vk_st_mirrors(&p[0]), turns_round(&water));
     return 0;

@@ -116,6 +116,7 @@ def selector(tmp_path_factory: pytest.TempPathFactory) -> Path:
             "-Wall",
             "-Wextra",
             "-Werror",
+            "-D_CRT_SECURE_NO_WARNINGS",  # the UCRT deprecates getenv (Windows CI)
             str(c),
             str(SRC.with_name("fg_fit.c")),
             "-I",
