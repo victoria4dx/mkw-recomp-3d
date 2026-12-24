@@ -32,10 +32,10 @@ inline const std::string &exe_dir() {
     return dir;
 }
 
-// The GitHub repository the releases are in: MKW_UPDATE_REPO (tests, forks), else the project's (as launcher.cpp repo()).
+// The GitHub repository the releases are in: MKW_UPDATE_REPO (tests), else this fork's (as launcher.cpp repo()).
 inline std::string repo() {
     const char *r = getenv("MKW_UPDATE_REPO");
-    return r && *r ? r : "adriadam10/mkw-recomp";
+    return r && *r ? r : "victoria4dx/mkw-recomp-3d";
 }
 // Where a new bug report goes, and whose issue bot numbers a known problem: the project's issues.
 inline const char *report_repo() { return "adriadam10/mkw-recomp"; }

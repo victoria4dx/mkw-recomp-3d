@@ -4,6 +4,37 @@ Each version's section is that release's notes: `tools/build/notes.py` puts it i
 updating, known issues, reporting) for the GitHub release. A section has a summary paragraph, `### Changes` (each with
 its issue, #N), `### Tested` (what was run from the packages before publishing) and optionally `### Known issues`.
 
+## 0.1.27-3d.1
+
+This fork's first release: upstream 0.1.27 with **stereoscopic 3D**, RenHDrum 0.8.1 with **Flydigi Apex 5 and force
+triggers**, a **detail distance that works on 1.9.0**, and fixes for the **white haze flicker** and for menus that ignored
+the controller in use.
+
+### Changes
+
+- **Stereoscopic 3D** (Settings > Screen, off by default): side by side, over-under and glasses-free LeiaSR displays
+  (Acer SpatialLabs, Samsung Odyssey 3D), with separate strength and depth, automatic convergence and anti-crosstalk
+  controls. It takes about 1.6 times the GPU time of 2D. `docs/project/stereo-3d.md` says how it works.
+- **RenHDrum 0.8.1** (Settings > Controls, Windows, off by default): HD vibration also on the Flydigi Apex 5, and the
+  force triggers of a DualSense or an Apex 5 follow accelerating, braking and drifting.
+- **Detail distance works on 1.9.0**, changes at once and goes up to 4x the console's.
+- **The race's haze no longer flickers white** while driving (1.9.0).
+- **The menu and the game follow the controller in your hands** when several are connected.
+- **AVX-512 loops** on CPUs that have it, and settings lookups that no longer search each time. Neither changes the frame
+  rate in a way that could be measured.
+- **Updates come from this fork's releases**, not from upstream's.
+
+### Tested
+
+- What was run from the package is in the release's notes on GitHub.
+
+### Known issues
+
+- The new 3D settings are in English in every language.
+- Linux: these changes compile, but were never run there, and there is no Linux package.
+- A `renhdrum.dll` 0.5.0 from an earlier upstream install is refused: delete it, and turning RenHDrum on downloads the
+  right one.
+
 ## 0.1.27
 
 **Shorter hitches at the start of cup races**, **exclusive fullscreen and a choice of display**, **frame generation that

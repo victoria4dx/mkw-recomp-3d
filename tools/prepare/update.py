@@ -21,7 +21,7 @@ Usage: python -I update.py check --version VER [--game DIR] [--os linux|windows]
        python -I update.py releases --out FILE
 MKWRECOMP_GITHUB_TOKEN optionally authenticates release metadata requests to GitHub. --game lets the separate
 commands share GitHub's retry deadline in the installation's cache (for releases, beside --out in cache/).
-MKW_UPDATE_REPO=owner/name (default adriadam10/mkw-recomp) and MKW_UPDATE_AS=<version> (compare as that version: a
+MKW_UPDATE_REPO=owner/name (default victoria4dx/mkw-recomp-3d) and MKW_UPDATE_AS=<version> (compare as that version: a
 test) change what is asked; MKW_UPDATE_API=<url> asks <url>/releases/latest instead of GitHub's (a test: a local
 server offering a package not released).
 """
@@ -45,7 +45,7 @@ from contextlib import suppress
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-REPO = os.environ.get("MKW_UPDATE_REPO") or "adriadam10/mkw-recomp"
+REPO = os.environ.get("MKW_UPDATE_REPO") or "victoria4dx/mkw-recomp-3d"
 CHECK_TIMEOUT = 5  # s: the start screen waits for nothing, but a hung request should not linger
 FETCH_TIMEOUT = 30
 MAX_WAIT = 24 * 60 * 60  # a corrupt timestamp must not block updates indefinitely (GitHub's core quota resets hourly)
@@ -196,10 +196,11 @@ def release_json(endpoint: str, game: Path | None):
         raise
 
 
-def version_key(v: str) -> tuple[int, int, int] | None:
-    """(major, minor, patch) of a tag or of rt_port_version ("0.1.2-12-g1c15097" counts as 0.1.2); None for "dev"."""
-    m = re.match(r"v?(\d+)\.(\d+)\.(\d+)", v)
-    return (int(m[1]), int(m[2]), int(m[3])) if m else None
+def version_key(v: str) -> tuple[int, int, int, int] | None:
+    """(major, minor, patch, N) of a tag or of rt_port_version ("0.1.2-12-g1c15097" counts as 0.1.2); None for "dev".
+    N: this fork's own releases on one of upstream's ("0.1.27-3d.2": 2), 0 without."""
+    m = re.match(r"v?(\d+)\.(\d+)\.(\d+)(?:-3d\.(\d+))?", v)
+    return (int(m[1]), int(m[2]), int(m[3]), int(m[4] or 0)) if m else None
 
 
 def latest_asset(os_name: str, game: Path | None = None) -> tuple[str, dict]:

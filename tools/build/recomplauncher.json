@@ -2,7 +2,7 @@
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
   "name": "Mario Kart World Recompiled",
-  "repo": "adriadam10/mkw-recomp",
+  "repo": "victoria4dx/mkw-recomp-3d",
   "inputs": [
     {
       "id": "game",

@@ -231,11 +231,13 @@ static bool pad_power(int i, InputPower *w, char *text, int size) {
     return true;
 }
 
-// The GitHub repository the releases and the issues are in: MKW_UPDATE_REPO (tests, forks), else upstream's.
+// The GitHub repository the releases are in: MKW_UPDATE_REPO (tests), else this fork's.
 static const char *repo(void) {
     const char *r = getenv("MKW_UPDATE_REPO");
-    return r && *r ? r : "adriadam10/mkw-recomp";
+    return r && *r ? r : "victoria4dx/mkw-recomp-3d";
 }
+// Where the known problems are numbered and the bug form is: upstream (the fork has no issues), as pages_env.h.
+static const char *issues_repo(void) { return "adriadam10/mkw-recomp"; }
 
 // Whether a GPU here can run the game (vk_gpu_check.h): the setup takes many minutes and the game's window used to
 // close at its first frame with "no usable Vulkan device" in the log only. Debian 11's and Ubuntu 20.04's own Mesa
@@ -836,13 +838,13 @@ static void lastrun_row(float bw) {
     if (r.kind == LASTRUN_KNOWN) {
         snprintf(text, sizeof text, menu_text(UI_LAUNCH_LASTRUN_KNOWN), r.issue);
         snprintf(button, sizeof button, menu_text(UI_LAUNCH_LASTRUN_OPEN), r.issue);
-        snprintf(url, sizeof url, "https://github.com/%s/issues/%d", repo(), r.issue);
+        snprintf(url, sizeof url, "https://github.com/%s/issues/%d", issues_repo(), r.issue);
     } else if (r.kind == LASTRUN_FIXED) {
         snprintf(text, sizeof text, menu_text(UI_LAUNCH_LASTRUN_FIXED), r.tag);
     } else {
         snprintf(text, sizeof text, "%s", menu_text(UI_LAUNCH_LASTRUN_CRASH));
         snprintf(button, sizeof button, "%s", menu_text(UI_LAUNCH_LASTRUN_REPORT));
-        snprintf(url, sizeof url, "https://github.com/%s/issues/new?template=bug_report.yml", repo());
+        snprintf(url, sizeof url, "https://github.com/%s/issues/new?template=bug_report.yml", issues_repo());
     }
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + bw);
     ImGui::TextColored(col4(r.kind == LASTRUN_FIXED ? LOOK_WARN : LOOK_BAD), "%s", text);
@@ -2045,7 +2047,7 @@ static void page_tools(float w, float h) {
             bool copied = sysinfo_text(info, sizeof info) > 0 && plat_clipboard_set(info);
             snprintf(report_note, sizeof report_note, "%s",
                      menu_text(copied ? UI_TOOLS_REPORT_COPIED : UI_MENU_ACTION_FAILED));
-            snprintf(note, sizeof note, "https://github.com/%s/issues/new?template=bug_report.yml", repo());
+            snprintf(note, sizeof note, "https://github.com/%s/issues/new?template=bug_report.yml", issues_repo());
             SDL_OpenURL(note);
         }
         tools_row(menu_text(UI_TOOLS_LOGS), nullptr);

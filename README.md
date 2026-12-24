@@ -6,6 +6,10 @@
   <b>Mario Kart World (Nintendo Switch 2) recompiled to run natively on Linux and Windows.</b>
 </p>
 
+> **This is a fork** of [adriadam10/mkw-recomp](https://github.com/adriadam10/mkw-recomp) with stereoscopic 3D (side by
+> side, over-under, LeiaSR displays), RenHDrum with Flydigi Apex 5 force triggers and a few fixes. Its Windows package is
+> in [this fork's releases](https://github.com/victoria4dx/mkw-recomp-3d/releases/latest); the links below are upstream's.
+
 <p align="center">
   <a href="https://github.com/adriadam10/mkw-recomp/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Download-latest_for_Windows-0078d6?style=for-the-badge&labelColor=1b2740" alt="Download the latest release for Windows"></a>
   <a href="https://github.com/adriadam10/mkw-recomp/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87_Download-latest_for_Linux_(AppImage)-e95420?style=for-the-badge&labelColor=1b2740" alt="Download the latest release for Linux (AppImage)"></a>
