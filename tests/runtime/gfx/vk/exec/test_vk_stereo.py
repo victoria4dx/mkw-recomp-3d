@@ -19,7 +19,8 @@
 - a mirrored race is told by its vertex program alone, asked once per program (turns_round of vk_stereo.c), water by its
   fragment program (vk_st_mirrors)
 - the near distance cuts no solid draw of an eye, nor one that shades by equal depth; blended ones, those without a depth
-  test and everything while it is off are cut as in 2D (vk_st_keeps_near of vk_stereo.c)
+  test, those with a depth offset (a road's painted lines, which came to lie over the kart) and everything while it is off
+  are cut as in 2D (vk_st_keeps_near of vk_stereo.c)
 
 Usage: uv run pytest tests/runtime/gfx/vk/exec/test_vk_stereo.py
 """
@@ -392,13 +393,14 @@ NEAR = r"""
 #include <stdint.h>
 #include <stdio.h>
 enum { NVN_DEPTH_FUNC_LESS = 2, NVN_DEPTH_FUNC_EQUAL = 3 };
-typedef struct { int depth_fmt; struct { unsigned dt : 1, dw : 1, df : 4; } ds; } VkPipeState;
+typedef struct { int depth_fmt; struct { unsigned dt : 1, dw : 1, df : 4; } ds; struct { unsigned offset_en : 3; } poly; } VkPipeState;
 static struct { int near_on; } S;
 #include "near.inc"
 int main(void) {
-    static const VkPipeState s[] = {{1, {1, 1, 2}}, {1, {1, 0, 3}}, {1, {1, 0, 2}}, {1, {0, 1, 2}}, {0, {1, 1, 2}}};
+    static const VkPipeState s[] = {{1, {1, 1, 2}}, {1, {1, 0, 3}}, {1, {1, 0, 2}}, {1, {0, 1, 2}}, {0, {1, 1, 2}},
+                                    {1, {1, 1, 2}, {4}}};
     for (S.near_on = 1; S.near_on >= 0; S.near_on--)
-        for (int i = 0; i < 5; i++) printf("%d ", vk_st_keeps_near(&s[i]));
+        for (int i = 0; i < 6; i++) printf("%d ", vk_st_keeps_near(&s[i]));
     return 0;
 }
 """
@@ -406,7 +408,7 @@ int main(void) {
 
 def test_solid_draws_are_not_cut_near(tmp_path: Path) -> None:
     cut = srccut.function(EXEC / "vk_stereo.c", "int vk_st_keeps_near(")
-    assert out(srccut.build(tmp_path, NEAR, {"near.inc": cut})) == list("1100000000")
+    assert out(srccut.build(tmp_path, NEAR, {"near.inc": cut})) == list("110000000000")
 
 
 def test_automatic_convergence(exe: Path) -> None:

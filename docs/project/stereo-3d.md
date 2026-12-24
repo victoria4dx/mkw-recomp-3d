@@ -31,10 +31,12 @@ the camera a second time (`runtime/gfx/vk/exec/vk_stereo.c`), first the whole le
 - Each eye has the resolution of the 2D picture. DLSS and FSR keep a history for each eye.
 - The game leaves out what is beyond the sides of its own camera's view, and each eye sees further to one side: up to
   15 % of the picture's width would lack things there. `runtime/core/boot/stereo_cull.c` moves the sides out to
-  where either eye sees before the game tests its objects (1.9.0 only; the log says so on another version). No cost
+  where either eye sees before the game tests its objects (1.9.0 only; the log says so on another version), from the
+  first picture in 3D on: without 3D the game's own function stays. No cost
   measured (23/12/2026: 5.7 ms of GPU time with it and without, at 100 and at 300).
 - What is nearer than the camera's near distance is cut away. The camera keeps far enough from walls for that not to show,
-  an eye beside it does not: solid things are not cut in 3D (`vk_st_keeps_near`). An eye may still end up inside a wall at
+  an eye beside it does not: solid things are not cut in 3D (`vk_st_keeps_near`), but for those with a depth offset (a
+  road's painted lines), which would lie over the kart. An eye may still end up inside a wall at
   a high depth without automatic convergence; it then sees the wall's inside.
 - Water mirrors its surroundings from a cube map, by the direction from the eye, and a wave turns that direction by twice its
   own slope: with the eyes as far apart as a high strength puts them, water near the kart showed each eye another part of

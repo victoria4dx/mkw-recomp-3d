@@ -327,9 +327,11 @@ int vk_st_begins(VkExec *w, const VkExecQueues *t, const void *a) {
 // What is nearer than the camera's near distance is cut away. The game keeps its camera far enough from walls for that to
 // stay outside the picture, but an eye beside it sees the cut at its outer edge: a gap beside a wall the kart drives
 // along (17 of 3840 columns at 300 %, 23/12/2026). So an eye's solid draws, and those that shade what these left in the
-// depth buffer, are not cut; what lies that near has the near distance's depth.
+// depth buffer, are not cut; what lies that near has the near distance's depth. What has a depth offset is cut as in 2D:
+// the offset grows with the triangle's slope, and that of a triangle going on past the eye came out so steep that a road's
+// painted line lay over the kart on it (Free Roam, NVIDIA, 24/12/2026). Such things lie on others, which are not cut.
 int vk_st_keeps_near(const VkPipeState *s) {
-    return S.near_on && s->depth_fmt && s->ds.dt && (s->ds.dw || s->ds.df == NVN_DEPTH_FUNC_EQUAL);
+    return S.near_on && s->depth_fmt && s->ds.dt && (s->ds.dw || s->ds.df == NVN_DEPTH_FUNC_EQUAL) && !s->poly.offset_en;
 }
 
 void vk_st_right_eye(VkExec *w, VkExecQueues *t) {
