@@ -234,7 +234,7 @@ static int vk_up(const MenuTarget *t) {
     ii.MinImageCount = 2;
     // vertex buffers rotate per recorded frame: more than gfx_present.c's frames in flight, 2, or 8 with frame
     // generation (a plugin's overlay is shown in a race, where frame generation is on)
-    ii.ImageCount = 17;
+    ii.ImageCount = 9;
     // each vertex and index buffer starts at 1 MiB (18 MiB of host memory over the 9): opening the menu then does
     // not reallocate them, the path that crashed in the AMD driver at the menu's first open (#950 #1103)
     ii.MinAllocationSize = 1 << 20;
