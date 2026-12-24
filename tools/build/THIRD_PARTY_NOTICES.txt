@@ -18,7 +18,8 @@ AMD FidelityFX Super Resolution 3.1
   covers the FidelityFX shader code built into the program).
 
 RenHDrum
-  HD vibration for DualSense and other controllers (renhdrum.dll 0.5.0, https://github.com/trzz1214/RenHDrum).
+  HD vibration for DualSense and other controllers (renhdrum.dll 0.8.1 with Flydigi Apex 5 support,
+  https://github.com/victoria4dx/RenHDrum, a fork of https://github.com/trzz1214/RenHDrum).
   MIT license: RenHDrum-LICENSE-MIT in this folder (it also covers RenHDrum's C bridge built into the program).
 
 SDL_GameControllerDB

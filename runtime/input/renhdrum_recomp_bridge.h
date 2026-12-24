@@ -1,4 +1,4 @@
-/* Vendored, not changed: RenHDrum 0.8.1 (github.com/trzz1214/RenHDrum) with Flydigi Apex 5 support, local fork commit baafc2a, integrations/recomp-c/bridge/renhdrum_recomp_bridge.h.
+/* Vendored, not changed: RenHDrum 0.8.1 (github.com/trzz1214/RenHDrum) with Flydigi Apex 5 support, fork victoria4dx/RenHDrum commit 18a043b, integrations/recomp-c/bridge/renhdrum_recomp_bridge.h.
    Copyright (c) 2026 Three-Dola, MIT OR Apache-2.0; the MIT text is in renhdrum_LICENSE-MIT. Why it is here: README.md of this folder. */
 /* renhdrum_recomp_bridge.h - Generic RenHDrum 0.8.0 bridge for static recompilations
    Supports Pro Controller (USB & BT), Switch 2 Pro Controller (USB, experimental),
