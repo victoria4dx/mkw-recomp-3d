@@ -4,6 +4,29 @@ Each version's section is that release's notes: `tools/build/notes.py` puts it i
 updating, known issues, reporting) for the GitHub release. A section has a summary paragraph, `### Changes` (each with
 its issue, #N), `### Tested` (what was run from the packages before publishing) and optionally `### Known issues`.
 
+## 0.1.27-3d.2
+
+Fixes **painted road lines that lay over the karts in 3D**. Playing in 2D, the game now runs as if 3D did not exist, and
+turning 3D off gives its memory back. Everything else is as in 0.1.27-3d.1.
+
+### Changes
+
+- **A road's painted lines no longer lie over the kart** in stereoscopic 3D. They came in front where a line ran on past an
+  eye.
+- **With 3D off nothing of it is there**: the graphics driver's sharing with Direct3D and the wider view for the game's
+  culling are set up only once 3D is used, and other game versions get no message about 3D in their log.
+- **Turning 3D off frees the eyes' pictures** and what DLSS and FSR kept for the second eye (about 190 MB at 4K).
+- **Glasses-free displays (LeiaSR), Windows**: chosen while the game runs, they need a restart, and the menu says so. When
+  the display's part of the picture fails, the picture turns flat and is started again.
+
+### Tested
+
+- What was run from the package is in the release's notes on GitHub.
+
+### Known issues
+
+- As for 0.1.27-3d.1.
+
 ## 0.1.27-3d.1
 
 This fork's first release: upstream 0.1.27 with **stereoscopic 3D**, RenHDrum 0.8.1 with **Flydigi Apex 5 and force
